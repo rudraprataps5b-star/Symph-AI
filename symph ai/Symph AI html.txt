@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8" />
+
+<title>Symph AI – Real Weather & News Assistant</title>
+
+<style>
+
+  body {
+
+    font-family: Arial, sans-serif;
+
+    background: linear-gradient(to bottom right, #d7e8ff, #f6f9fc);
+
+    text-align: center;
+
+    padding: 20px;
+
+  }
+
+  h1 {
+
+    color: #0077cc;
+
+  }
+
+  #chat {
+
+    margin: 0 auto;
+
+    width: 90%;
+
+    max-width: 420px;
+
+    background: #ffffff;
+
+    border-radius: 12px;
+
+    padding: 15px;
+
+    box-shadow: 0 0 10px rgba(0,0,0,.1);
+
+    text-align: left;
+
+    overflow-y: auto;
+
+    height: 400px;
+
+  }
+
+  .bot { color: #0077cc; }
+
+  .user { color: #333; }
+
+  input {
+
+    width: 70%;
+
+    padding: 8px;
+
+    border-radius: 6px;
+
+    border: 1px solid #ccc;
+
+  }
+
+  button {
+
+    padding: 8px 12px;
+
+    margin: 5px;
+
+    background: #0077cc;
+
+    color: white;
+
+    border: none;
+
+    border-radius: 6px;
+
+    cursor: pointer;
+
+  }
+
+  button:hover {
+
+    background: #005fa3;
+
+  }
+
+</style>
+
+</head>
+
+<body>
+
+<h1>🤖 Symph AI</h1>
+
+
+
+<div id="chat">
+
+  <p class="bot"><b>Symph AI:</b> Hi there! I’m Symph AI — I can tell you live weather and news!</p>
+
+</div>
+
+
+
+<input id="userInput" type="text" placeholder="Type your message…" />
+
+<button onclick="talk()">Send</button>
+
+<button onclick="listen()">🎤 Speak</button>
+
+
+
+<script>
+
+// ===================================
+
+// 🔑 YOUR API KEYS GO HERE
+
+// ===================================
+
+const WEATHER_KEY = "1339c3748e90628a427957977f9b920d"; // <-- Replace this
+
+const NEWS_KEY = "pub_41b4f027e66f4f408467abbb1b22aa3a";       // <-- Replace this
+
+
+
+// ===================================
+
+// 🎤 Speech setup
+
+// ===================================
+
+const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+
+const synth = window.speechSynthesis;
+
+
+
+function speak(text) {
+
+  const utter = new SpeechSynthesisUtterance(text);
+
+  synth.speak(utter);
+
+}
+
+
+
+function listen() {
+
+  recognition.start();
+
+  recognition.onresult = (event) => {
+
+    document.getElementById("userInput").value = event.results[0][0].transcript;
+
+    talk();
+
+  };
+
+}
+
+
+
+// ===================================
+
+// 💬 Main Chat Function
+
+// ===================================
+
+async function talk() {
+
+  const box = document.getElementById("userInput");
+
+  let input = box.value.trim();
+
+  if (!input) return;
+
+
+
+  const chat = document.getElementById("chat");
+
+  chat.innerHTML += `<p class="user"><b>You:</b> ${input}</p>`;
+
+  box.value = "";
+
+
+
+  input = input.toLowerCase();
+
+  let reply = "";
+
+
+
+  if (input.includes("hello") || input.includes("hi")) reply = "Hey there! How can I help you today?";
+
+  else if (input.includes("time")) reply = "It’s " + new Date().toLocaleTimeString();
+
+  else if (input.includes("date")) reply = "Today is " + new Date().toLocaleDateString();
+
+  else if (input.includes("your name")) reply = "I’m Symph AI — your smart web assistant.";
+
+  else if (input.includes("weather")) reply = await getWeather();
+
+  else if (input.includes("news")) reply = await getNews();
+
+  else if (input.includes("joke")) reply = "What’s a robot’s favorite snack? Microchips! 😂";
+
+  else if (input.includes("bye")) reply = "Goodbye! Talk again soon.";
+
+  else reply = "Hmm, I’m not sure about that yet — but I’m learning fast!";
+
+
+
+  chat.innerHTML += `<p class="bot"><b>Symph AI:</b> ${reply}</p>`;
+
+  chat.scrollTop = chat.scrollHeight;
+
+  speak(reply);
+
+}
+
+
+
+// ===================================
+
+// 🌦 Get Real Weather
+
+// ===================================
+
+async function getWeather() {
+
+  try {
+
+    const city = prompt("Enter your city:");
+
+    if (!city) return "Okay, no problem!";
+
+    const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${WEATHER_KEY}`;
+
+    const res = await fetch(url);
+
+    const data = await res.json();
+
+    if (data.cod !== 200) return "I couldn’t find that city’s weather.";
+
+    const desc = data.weather[0].description;
+
+    const temp = data.main.temp;
+
+    return `In ${city}, it’s currently ${desc} and ${temp}°C.`;
+
+  } catch (e) {
+
+    return "Sorry, I couldn’t fetch the weather right now.";
+
+  }
+
+}
+
+
+
+// ===================================
+
+// 📰 Get Real News
+
+// ===================================
+
+async function getNews() {
+
+  try {
+
+    const url = `https://newsdata.io/api/1/news?apikey=${NEWS_KEY}&language=en&country=in&category=top`;
+
+    const res = await fetch(url);
+
+    const data = await res.json();
+
+    if (!data.results || data.results.length === 0) return "I couldn’t find any news right now.";
+
+    const article = data.results[0];
+
+    return `Here’s the latest headline: ${article.title}`;
+
+  } catch (e) {
+
+    return "Sorry, I couldn’t fetch the news right now.";
+
+  }
+
+}
+
+</script>
+
+</body>
+
+</html>
